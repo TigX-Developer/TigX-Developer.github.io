@@ -1,0 +1,15 @@
+
+'use strict';
+const menu=document.querySelector('.menu'), nav=document.getElementById('navlinks');
+function closeMenu(){nav.classList.remove('open');menu.setAttribute('aria-expanded','false')}
+menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open))});
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){closeMenu();menu.focus()}});
+const out=document.getElementById('output'), command=document.getElementById('command');
+const demo={help:'Demo commands: help, hello, ls, pwd, uname, echo <text>, clear. This is a browser simulation.',hello:'hello from Tig!',ls:'bin/hello.elf  bin/echo.elf  bin/cat.elf  bin/ls.elf',env:'PATH=bin:. (illustrative)',jobs:'No background jobs in this simulation', 'echo hello | cat':'hello',pwd:'/',uname:'TigXOS (simulated)'};
+document.getElementById('terminal-form')?.addEventListener('submit',e=>{e.preventDefault();const raw=command.value.trim();if(!raw)return;command.value='';if(raw==='clear'){out.textContent='';return}let answer=Object.hasOwn(demo,raw)?demo[raw]:raw==='echo hi | cat'?'hi':raw.startsWith('echo ')?raw.slice(5):'Demo command not available. Try help.';out.append(document.createTextNode('\n/> '+raw+'\n'+answer));if(out.textContent.length>12000)out.textContent=out.textContent.slice(-8000);out.scrollTop=out.scrollHeight;});
+document.querySelectorAll('[data-copy]').forEach(btn=>btn.addEventListener('click',async()=>{const original=btn.textContent;const value=document.getElementById(btn.dataset.copy).textContent;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value)}else{const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();if(!ok)throw Error('Copy unavailable')}btn.textContent='Copied!'}catch{btn.textContent='Select text to copy'}setTimeout(()=>btn.textContent=original,1800)}));
+if(document.getElementById('year'))document.getElementById('year').textContent=new Date().getFullYear();
+document.querySelectorAll('[data-demo]').forEach(b=>b.addEventListener('click',()=>{if(command){command.value=b.dataset.demo;document.getElementById('terminal-form').requestSubmit();command.focus()}}));
+// Optional live release lookup. The page remains useful if GitHub is unavailable or rate limited.
+(async()=>{const label=document.getElementById('release-status');if(!label)return;try{const response=await fetch('https://api.github.com/repos/TigX-Developer/TigXOS/releases?per_page=1',{headers:{Accept:'application/vnd.github+json'}});if(!response.ok)return;const releases=await response.json();if(!Array.isArray(releases))return;const latest=releases.find(r=>!r.draft);label.textContent=latest?'Most recent published release: '+latest.tag_name+(latest.prerelease?' (pre-release)':''):'No public GitHub releases yet. Source is available.'}catch{/* Keep useful fallback. */}})();
